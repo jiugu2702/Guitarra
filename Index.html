@@ -1,0 +1,1936 @@
+```html
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Práctica de Guitarra - Notas, Acordes y Voz</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617; /* slate-950 */
+            color: #f8fafc; /* slate-50 */
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Animación suave para la aparición de notas/acordes */
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0.4; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Ocultar flechas en inputs numéricos */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Transición suave del borde de feedback */
+        .feedback-card {
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-slate-950">
+
+    <!-- Contenedor Principal -->
+    <div class="w-full max-w-4xl mx-auto px-4 py-4 sm:py-6 flex-grow flex flex-col gap-4 sm:gap-5">
+        
+        <!-- Encabezado y Controles de Audio -->
+        <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                    <!-- Icono de Guitarra / Música SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Práctica de Guitarra</h1>
+                    <p class="text-xs text-slate-400">Notas, acordes y evaluación por voz</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Botón de Sonidos de Acierto/Error -->
+                <button id="fxSoundToggleBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-600 text-xs sm:text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/50" title="Activar o desactivar sonidos de acierto/error">
+                    <span id="fxSoundDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span id="fxSoundLabel" class="text-slate-200">FX: ON</span>
+                </button>
+
+                <!-- Botón de Sonido General (Metrónomo) -->
+                <button id="soundToggleBtn" type="button" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-600 text-xs sm:text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+                    <span id="soundIconOn" class="text-amber-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                        </svg>
+                    </span>
+                    <span id="soundIconOff" class="text-slate-500 hidden">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <line x1="23" y1="9" x2="17" y2="15"></line>
+                            <line x1="17" y1="9" x2="23" y2="15"></line>
+                        </svg>
+                    </span>
+                    <span id="soundLabel" class="text-slate-200">Metrónomo: ON</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Navegación por Pestañas -->
+        <nav class="grid grid-cols-2 gap-2 p-1.5 bg-slate-900 rounded-2xl border border-slate-800">
+            <button id="tabNotes" type="button" class="py-3 px-4 rounded-xl text-sm sm:text-base font-semibold transition-all bg-amber-500 text-slate-950 shadow-lg">
+                Notas (Do-Re-Mi → C-D-E)
+            </button>
+            <button id="tabChords" type="button" class="py-3 px-4 rounded-xl text-sm sm:text-base font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60">
+                Acordes (Guitarra)
+            </button>
+        </nav>
+
+        <!-- Alerta clara de errores de micrófono / navegador -->
+        <div id="micErrorBanner" class="hidden rounded-2xl bg-red-950/70 border border-red-500/50 p-4 text-sm text-red-100 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <div>
+                    <p id="micErrorTitle" class="font-bold text-red-200">No se pudo usar el micrófono</p>
+                    <p id="micErrorDetail" class="text-xs sm:text-sm text-red-200/80 mt-0.5">Verifica los permisos o usa los botones y teclas como respaldo.</p>
+                </div>
+            </div>
+            <button id="closeMicErrorBtn" type="button" class="text-red-300 hover:text-white font-bold text-lg leading-none px-1">&times;</button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- PANTALLA PRINCIPAL DE VISUALIZACIÓN        -->
+        <!-- ========================================== -->
+        <section id="displayCard" class="feedback-card relative bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 sm:p-8 flex flex-col items-center justify-center min-h-[300px] sm:min-h-[350px] shadow-2xl overflow-hidden">
+            
+            <!-- Barra superior de estado: Práctica, Micrófono y Contador -->
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-400 mb-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 text-slate-300 font-medium">
+                        <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                        <span id="statusText">Listo para iniciar</span>
+                    </span>
+
+                    <!-- Chip de estado del micrófono + Medidor de volumen -->
+                    <span id="micStatusBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-slate-400 font-medium">
+                        <span id="micStatusDot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                        <span id="micStatusText">Mic: Inactivo</span>
+                        <span class="w-10 h-1.5 bg-slate-800 rounded-full overflow-hidden inline-block align-middle">
+                            <span id="micLevelBar" class="block h-full bg-emerald-400 w-0 transition-all duration-75"></span>
+                        </span>
+                    </span>
+                </div>
+
+                <span id="changeCounter" class="font-mono bg-slate-800/80 px-3 py-1 rounded-full text-slate-300">
+                    Cambios: 0
+                </span>
+            </div>
+
+            <!-- Contenido Central Gigante -->
+            <div class="flex-grow flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-10 w-full my-2">
+                
+                <!-- Texto Principal (Nota o Acorde) -->
+                <div class="flex flex-col items-center justify-center text-center">
+                    <div id="mainDisplay" class="text-7xl sm:text-8xl md:text-9xl font-black tracking-tight text-white select-none leading-none">
+                        --
+                    </div>
+                    <!-- Equivalente en inglés (Modo Notas) -->
+                    <div id="subDisplay" class="mt-2 sm:mt-3 text-3xl sm:text-5xl font-extrabold text-amber-400 min-h-[2.25rem] sm:min-h-[3.25rem] flex items-center justify-center transition-opacity duration-200">
+                    </div>
+
+                    <!-- Banner de Feedback Inmediato (¡Bien! / ¡Mal! / Sin respuesta) -->
+                    <div id="feedbackBanner" class="mt-2 min-h-[2.25rem] flex items-center justify-center">
+                        <!-- Generado dinámicamente -->
+                    </div>
+                </div>
+
+                <!-- Diagrama SVG de Acorde (Solo visible en Modo Acordes cuando está activo) -->
+                <div id="chordDiagramContainer" class="hidden flex-shrink-0 bg-slate-950/80 border border-slate-800 rounded-2xl p-4 shadow-inner">
+                    <!-- SVG generado dinámicamente -->
+                </div>
+
+            </div>
+
+            <!-- Transcripción en vivo sutil (cuando escucha) -->
+            <div id="liveTranscriptLine" class="w-full text-center text-xs text-slate-500 min-h-[1rem] mb-2 truncate">
+            </div>
+
+            <!-- Barra de Progreso Visual -->
+            <div class="w-full mt-1">
+                <div class="flex justify-between text-xs text-slate-500 mb-1.5 font-mono">
+                    <span id="progressLabel">Progreso del intervalo</span>
+                    <span id="timeRemainingLabel">0.0s</span>
+                </div>
+                <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-amber-500 to-orange-400 w-0 rounded-full transition-none"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Respaldo Manual: Botones de respuesta rápida en Modo Notas -->
+        <section id="manualAnswerSection" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+                <span>Respuesta manual (o usa las teclas <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-mono">A</kbd>–<kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-mono">G</kbd>):</span>
+                <span class="hidden sm:inline text-slate-500">Inglés: A=ei · B=bi · C=si · D=di · E=i · F=ef · G=yi</span>
+            </div>
+            <div id="manualAnswerGrid" class="flex flex-wrap justify-center gap-2">
+                <!-- Botones C D E F G A B (+ sostenidos si aplica) -->
+            </div>
+            <p class="sm:hidden text-[11px] text-slate-500 text-center">Pronunciación: A=ei · B=bi · C=si · D=di · E=i · F=ef · G=yi</p>
+        </section>
+
+        <!-- Controles de Reproducción Compartidos -->
+        <div class="grid grid-cols-4 gap-2 sm:gap-3">
+            <button id="btnStartPause" type="button" class="col-span-2 py-3.5 sm:py-4 px-4 sm:px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold text-base sm:text-xl shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2">
+                <svg id="iconPlay" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="iconPause" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6 fill-current hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                <span id="btnStartPauseText">Iniciar</span>
+            </button>
+            <button id="btnNext" type="button" class="py-3.5 sm:py-4 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-200 font-semibold text-sm sm:text-base border border-slate-700 transition-all flex items-center justify-center gap-1.5" title="Saltar a la siguiente">
+                <span class="hidden sm:inline">Siguiente</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+            </button>
+            <button id="btnReset" type="button" class="py-3.5 sm:py-4 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-slate-200 font-semibold text-sm sm:text-base border border-slate-700 transition-all flex items-center justify-center gap-1.5" title="Reiniciar práctica">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                <span class="hidden sm:inline">Reiniciar</span>
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MARCADOR EN VIVO E HISTORIAL COMPACTO      -->
+        <!-- ========================================== -->
+        <section class="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-200 uppercase tracking-wider">Marcador</h2>
+                <button id="btnResetStats" type="button" class="text-xs font-medium text-slate-400 hover:text-amber-400 transition-colors">
+                    Reiniciar marcador
+                </button>
+            </div>
+            <div class="grid grid-cols-4 gap-2 sm:gap-3 text-center">
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5">
+                    <div id="statCorrect" class="text-xl sm:text-2xl font-black text-emerald-400">0</div>
+                    <div class="text-[11px] sm:text-xs text-slate-400">Aciertos</div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5">
+                    <div id="statWrong" class="text-xl sm:text-2xl font-black text-red-400">0</div>
+                    <div class="text-[11px] sm:text-xs text-slate-400">Errores</div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5">
+                    <div id="statStreak" class="text-xl sm:text-2xl font-black text-amber-400">0</div>
+                    <div class="text-[11px] sm:text-xs text-slate-400">Racha</div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2.5">
+                    <div id="statAccuracy" class="text-xl sm:text-2xl font-black text-white">0%</div>
+                    <div class="text-[11px] sm:text-xs text-slate-400">Precisión</div>
+                </div>
+            </div>
+            <div id="historyList" class="flex flex-wrap gap-1.5 min-h-[1.75rem] items-center">
+                <span class="text-xs text-slate-500 italic">Tus últimos intentos aparecerán aquí...</span>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- PANEL DE CONFIGURACIÓN DE VOZ (COMPARTIDO) -->
+        <!-- ========================================== -->
+        <section class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                        Detección de Voz (Micrófono)
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Di la respuesta en voz alta para que la app te califique automáticamente.</p>
+                </div>
+
+                <!-- Interruptor de micrófono para la pestaña actual -->
+                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none bg-slate-950 px-3.5 py-2 rounded-xl border border-slate-800">
+                    <input type="checkbox" id="toggleVoiceEnabled" class="sr-only peer">
+                    <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-amber-500"></div>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-200">Activar micrófono</span>
+                </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="voiceLangSelect" class="block text-xs font-semibold text-slate-400 mb-1.5">Idioma de reconocimiento</label>
+                    <select id="voiceLangSelect" class="w-full bg-slate-950 border border-slate-700 text-slate-200 text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-amber-500">
+                        <option value="en-US">en-US (Recomendado para C, D, E...)</option>
+                        <option value="es-MX">es-MX (Español México)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="voicePaceSelect" class="block text-xs font-semibold text-slate-400 mb-1.5">Ritmo al usar voz</label>
+                    <select id="voicePaceSelect" class="w-full bg-slate-950 border border-slate-700 text-slate-200 text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-amber-500">
+                        <option value="interval">Por intervalo fijo</option>
+                        <option value="wait">Esperar mi respuesta</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Panel de "Probar micrófono" -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs sm:text-sm space-y-1 flex-grow">
+                    <div class="text-slate-400">
+                        Escuché: <span id="testHeardText" class="text-white font-mono">"—"</span>
+                    </div>
+                    <div class="text-slate-400">
+                        Interpretado como: <span id="testParsedText" class="text-amber-400 font-bold">—</span>
+                    </div>
+                </div>
+                <button id="btnTestMic" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center gap-2">
+                    <span id="testMicDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="btnTestMicText">Probar micrófono</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- PANEL DE CONFIGURACIÓN: MODO NOTAS         -->
+        <!-- ========================================== -->
+        <section id="panelNotes" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col gap-6">
+            
+            <!-- Selección de Notas -->
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 class="text-base font-bold text-white">1. Notas a practicar</h2>
+                    <!-- Interruptor de Sostenidos -->
+                    <label class="inline-flex items-center gap-2.5 cursor-pointer select-none bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+                        <input type="checkbox" id="toggleSharps" class="sr-only peer">
+                        <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-amber-500"></div>
+                        <span class="text-xs sm:text-sm font-medium text-slate-300">Incluir sostenidos (#)</span>
+                    </label>
+                </div>
+
+                <!-- Botones de Notas Naturales -->
+                <div id="naturalNotesGrid" class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                    <!-- Generado por JS -->
+                </div>
+
+                <!-- Botones de Notas Sostenidas -->
+                <div id="sharpNotesGrid" class="grid grid-cols-5 gap-2 mt-2 hidden">
+                    <!-- Generado por JS -->
+                </div>
+            </div>
+
+            <!-- Intervalo de Tiempo (Notas) -->
+            <div>
+                <h2 class="text-base font-bold text-white mb-3">2. Intervalo de tiempo (segundos)</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" data-note-time="1" class="note-time-btn px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition-colors">1s</button>
+                    <button type="button" data-note-time="2" class="note-time-btn px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition-colors">2s</button>
+                    <button type="button" data-note-time="3" class="note-time-btn px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition-colors">3s</button>
+                    <button type="button" data-note-time="4" class="note-time-btn px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition-colors">4s</button>
+                    <button type="button" data-note-time="5" class="note-time-btn px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition-colors">5s</button>
+                    
+                    <div class="flex items-center gap-2 ml-auto bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+                        <label for="noteCustomTime" class="text-xs text-slate-400">Personalizado:</label>
+                        <input type="number" id="noteCustomTime" min="0.5" max="60" step="0.5" value="2" class="w-16 bg-transparent text-white font-bold text-center focus:outline-none border-b border-slate-700 focus:border-amber-500">
+                        <span class="text-xs text-slate-400">seg</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Opciones de Autoevaluación y Repetición -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+                <div>
+                    <label for="englishModeSelect" class="block text-sm font-semibold text-white mb-2">Equivalente en inglés (C, D, E...)</label>
+                    <select id="englishModeSelect" class="w-full bg-slate-950 border border-slate-700 text-slate-200 text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-amber-500">
+                        <option value="hide">Ocultar (se revela tras responder o terminar)</option>
+                        <option value="reveal">Revelar en el último tercio</option>
+                        <option value="always">Mostrar siempre</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center justify-between sm:justify-end">
+                    <label class="inline-flex items-center gap-3 cursor-pointer select-none bg-slate-950 px-4 py-3 rounded-xl border border-slate-800 w-full sm:w-auto justify-between">
+                        <span class="text-sm font-medium text-slate-300">Evitar repetir nota seguida</span>
+                        <input type="checkbox" id="noteNoRepeat" class="sr-only peer" checked>
+                        <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-amber-500"></div>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- PANEL DE CONFIGURACIÓN: MODO ACORDES       -->
+        <!-- ========================================== -->
+        <section id="panelChords" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col gap-6 hidden">
+            
+            <!-- Lista Rápida de Acordes -->
+            <div>
+                <h2 class="text-base font-bold text-white mb-3">1. Acordes básicos (clic para activar/desactivar)</h2>
+                <div id="basicChordsGrid" class="flex flex-wrap gap-2">
+                    <!-- Generado por JS -->
+                </div>
+            </div>
+
+            <!-- Agregar Acordes Personalizados -->
+            <div>
+                <h2 class="text-base font-bold text-white mb-2">2. Tus acordes personalizados</h2>
+                <form id="customChordForm" class="flex gap-2 mb-3">
+                    <input type="text" id="customChordInput" placeholder="Ej. Bm, F#m, Sol7, Cadd9..." maxlength="15" class="flex-grow bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 text-sm sm:text-base">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm sm:text-base transition-colors">
+                        Agregar
+                    </button>
+                </form>
+                <div id="customChordsList" class="flex flex-wrap gap-2">
+                    <!-- Generado por JS -->
+                </div>
+            </div>
+
+            <!-- Intervalo de Tiempo (Acordes) -->
+            <div>
+                <h2 class="text-base font-bold text-white mb-3">3. Intervalo de tiempo (segundos)</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" data-chord-time="2" class="chord-time-btn px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition-colors">2s</button>
+                    <button type="button" data-chord-time="3" class="chord-time-btn px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition-colors">3s</button>
+                    <button type="button" data-chord-time="5" class="chord-time-btn px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition-colors">5s</button>
+                    <button type="button" data-chord-time="8" class="chord-time-btn px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition-colors">8s</button>
+                    <button type="button" data-chord-time="10" class="chord-time-btn px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition-colors">10s</button>
+                    
+                    <div class="flex items-center gap-2 ml-auto bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+                        <label for="chordCustomTime" class="text-xs text-slate-400">Personalizado:</label>
+                        <input type="number" id="chordCustomTime" min="0.5" max="60" step="0.5" value="3" class="w-16 bg-transparent text-white font-bold text-center focus:outline-none border-b border-slate-700 focus:border-amber-500">
+                        <span class="text-xs text-slate-400">seg</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Opciones de Diagrama y Repetición -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                <label class="inline-flex items-center justify-between gap-3 cursor-pointer select-none bg-slate-950 px-4 py-3 rounded-xl border border-slate-800">
+                    <span class="text-sm font-medium text-slate-300">Mostrar diagrama de trastes (SVG)</span>
+                    <input type="checkbox" id="chordShowDiagram" class="sr-only peer" checked>
+                    <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-amber-500"></div>
+                </label>
+
+                <label class="inline-flex items-center justify-between gap-3 cursor-pointer select-none bg-slate-950 px-4 py-3 rounded-xl border border-slate-800">
+                    <span class="text-sm font-medium text-slate-300">Evitar repetir acorde seguido</span>
+                    <input type="checkbox" id="chordNoRepeat" class="sr-only peer" checked>
+                    <div class="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-amber-500"></div>
+                </label>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Notificación Toast (Reemplazo seguro de alert) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 border border-amber-500/50 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50 text-center max-w-[90vw]">
+        Mensaje
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * DATOS MUSICALES, DIAGRAMAS SVG Y MAPEO FONÉTICO
+         * ============================================================================
+         */
+        const NATURAL_NOTES = [
+            { es: 'Do', en: 'C' },
+            { es: 'Re', en: 'D' },
+            { es: 'Mi', en: 'E' },
+            { es: 'Fa', en: 'F' },
+            { es: 'Sol', en: 'G' },
+            { es: 'La', en: 'A' },
+            { es: 'Si', en: 'B' }
+        ];
+
+        const SHARP_NOTES = [
+            { es: 'Do#', en: 'C#' },
+            { es: 'Re#', en: 'D#' },
+            { es: 'Fa#', en: 'F#' },
+            { es: 'Sol#', en: 'G#' },
+            { es: 'La#', en: 'A#' }
+        ];
+
+        const BASIC_CHORDS = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'Am', 'Dm', 'Em', 'A7', 'D7', 'E7', 'G7', 'C7'];
+
+        // Posiciones de trastes para acordes estándar (6ta cuerda a 1ra cuerda: -1 = X, 0 = al aire, >0 = traste)
+        const CHORD_DIAGRAMS = {
+            'C':  [-1, 3, 2, 0, 1, 0],
+            'D':  [-1, -1, 0, 2, 3, 2],
+            'E':  [0, 2, 2, 1, 0, 0],
+            'F':  [1, 3, 3, 2, 1, 1],
+            'G':  [3, 2, 0, 0, 0, 3],
+            'A':  [-1, 0, 2, 2, 2, 0],
+            'B':  [-1, 2, 4, 4, 4, 2],
+            'Am': [-1, 0, 2, 2, 1, 0],
+            'Dm': [-1, -1, 0, 2, 3, 1],
+            'Em': [0, 2, 2, 0, 0, 0],
+            'C7': [-1, 3, 2, 3, 1, 0],
+            'G7': [3, 2, 0, 0, 0, 1],
+            'D7': [-1, -1, 0, 2, 1, 2],
+            'E7': [0, 2, 0, 1, 0, 0],
+            'A7': [-1, 0, 2, 0, 2, 0]
+        };
+
+        // Mapeo fonético inteligente (inglés y pronunciación castellanizada)
+        const PHONETIC_MAP = {
+            'A': ['a', 'ay', 'ei', 'ey', 'hey', 'ai', 'eigh', 'a.'],
+            'B': ['b', 'be', 'bee', 'bi', 'bii', 'bea', 'b.'],
+            'C': ['c', 'see', 'sea', 'ci', 'cee', 'si', 'sí', 'se', 'c.'],
+            'D': ['d', 'dee', 'di', 'dii', 'de', 'd.'],
+            'E': ['e', 'ee', 'ea', 'i', 'ii', 'y', 'e.'],
+            'F': ['f', 'ef', 'eff', 'efe', 'ph', 'f.'],
+            'G': ['g', 'gee', 'ji', 'yi', 'ye', 'gi', 'ge', 'jee', 'yee', 'g.']
+        };
+
+        // Solfeo inequívoco (si el usuario dice esto en Modo Notas, se le da pista)
+        const SOLFEO_TO_EN = {
+            'do': { label: 'Do', en: 'C' },
+            're': { label: 'Re', en: 'D' },
+            'mi': { label: 'Mi', en: 'E' },
+            'fa': { label: 'Fa', en: 'F' },
+            'sol': { label: 'Sol', en: 'G' },
+            'la': { label: 'La', en: 'A' }
+        };
+
+        const SHARP_TOKENS = ['sharp', 'sostenido', 'sustenido', '#'];
+        const MINOR_TOKENS = ['minor', 'menor', 'm', 'min'];
+        const MAJOR_TOKENS = ['major', 'mayor', 'maj'];
+        const SEVEN_TOKENS = ['7', 'seven', 'siete'];
+
+        /**
+         * ============================================================================
+         * ESTADO DE LA APLICACIÓN Y PERSISTENCIA (localStorage)
+         * ============================================================================
+         */
+        const DEFAULT_STATE = {
+            activeTab: 'notes', // 'notes' | 'chords'
+            soundEnabled: true,
+            fxSoundEnabled: true,
+
+            // Voz
+            voiceEnabledNotes: true,
+            voiceEnabledChords: false,
+            voiceLang: 'en-US',
+            voicePace: 'interval', // 'interval' | 'wait'
+
+            // Modo Notas
+            activeNaturalNotes: ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
+            includeSharps: false,
+            activeSharpNotes: ['Do#', 'Re#', 'Fa#', 'Sol#', 'La#'],
+            noteInterval: 2,
+            englishMode: 'hide', // 'hide' | 'reveal' | 'always'
+            noteNoRepeat: true,
+
+            // Modo Acordes
+            activeBasicChords: ['C', 'D', 'E', 'G', 'A', 'Am', 'Dm', 'Em'],
+            customChords: [],
+            chordInterval: 3,
+            chordShowDiagram: true,
+            chordNoRepeat: true
+        };
+
+        let state = loadState();
+
+        // Estado de reproducción en tiempo real
+        let isRunning = false;
+        let isPaused = false;
+        let animationFrameId = null;
+        let lastTimestamp = 0;
+        let elapsedInInterval = 0;
+        let changeCount = 0;
+        let currentItem = null;
+        let previousItem = null;
+        let englishRevealedThisTurn = false;
+
+        // Estado de ronda y evaluación
+        let roundAnswered = false;
+        let roundStartTime = 0;
+        let pendingSharpTimer = null;
+        let autoAdvanceTimer = null;
+        let lastProcessedSpeechSnapshot = '';
+
+        // Estadísticas e historial
+        let stats = { correct: 0, wrong: 0, streak: 0 };
+        let history = []; // últimos 8
+
+        // Audio (Web Audio API)
+        let audioCtx = null;
+
+        // Reconocimiento de voz y medidor de volumen
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+        let recognition = null;
+        let isTestingMic = false;
+        let micDesiredActive = false;
+        let fatalMicError = false;
+        let micStream = null;
+        let micAnalyser = null;
+        let micMeterFrame = null;
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('guitarPracticeState_v2');
+                if (saved) {
+                    return { ...DEFAULT_STATE, ...JSON.parse(saved) };
+                }
+            } catch (e) {
+                console.warn('No se pudo cargar localStorage:', e);
+            }
+            return { ...DEFAULT_STATE };
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('guitarPracticeState_v2', JSON.stringify(state));
+            } catch (e) {
+                console.warn('No se pudo guardar en localStorage:', e);
+            }
+        }
+
+        function isVoiceEnabledForCurrentTab() {
+            return state.activeTab === 'notes' ? state.voiceEnabledNotes : state.voiceEnabledChords;
+        }
+
+        /**
+         * ============================================================================
+         * REFERENCIAS AL DOM
+         * ============================================================================
+         */
+        const els = {
+            tabNotes: document.getElementById('tabNotes'),
+            tabChords: document.getElementById('tabChords'),
+            panelNotes: document.getElementById('panelNotes'),
+            panelChords: document.getElementById('panelChords'),
+
+            fxSoundToggleBtn: document.getElementById('fxSoundToggleBtn'),
+            fxSoundDot: document.getElementById('fxSoundDot'),
+            fxSoundLabel: document.getElementById('fxSoundLabel'),
+
+            soundToggleBtn: document.getElementById('soundToggleBtn'),
+            soundIconOn: document.getElementById('soundIconOn'),
+            soundIconOff: document.getElementById('soundIconOff'),
+            soundLabel: document.getElementById('soundLabel'),
+
+            micErrorBanner: document.getElementById('micErrorBanner'),
+            micErrorTitle: document.getElementById('micErrorTitle'),
+            micErrorDetail: document.getElementById('micErrorDetail'),
+            closeMicErrorBtn: document.getElementById('closeMicErrorBtn'),
+
+            displayCard: document.getElementById('displayCard'),
+            statusDot: document.getElementById('statusDot'),
+            statusText: document.getElementById('statusText'),
+            micStatusBadge: document.getElementById('micStatusBadge'),
+            micStatusDot: document.getElementById('micStatusDot'),
+            micStatusText: document.getElementById('micStatusText'),
+            micLevelBar: document.getElementById('micLevelBar'),
+            changeCounter: document.getElementById('changeCounter'),
+            mainDisplay: document.getElementById('mainDisplay'),
+            subDisplay: document.getElementById('subDisplay'),
+            feedbackBanner: document.getElementById('feedbackBanner'),
+            chordDiagramContainer: document.getElementById('chordDiagramContainer'),
+            liveTranscriptLine: document.getElementById('liveTranscriptLine'),
+            progressLabel: document.getElementById('progressLabel'),
+            progressBar: document.getElementById('progressBar'),
+            timeRemainingLabel: document.getElementById('timeRemainingLabel'),
+
+            manualAnswerSection: document.getElementById('manualAnswerSection'),
+            manualAnswerGrid: document.getElementById('manualAnswerGrid'),
+
+            btnStartPause: document.getElementById('btnStartPause'),
+            btnStartPauseText: document.getElementById('btnStartPauseText'),
+            iconPlay: document.getElementById('iconPlay'),
+            iconPause: document.getElementById('iconPause'),
+            btnNext: document.getElementById('btnNext'),
+            btnReset: document.getElementById('btnReset'),
+
+            statCorrect: document.getElementById('statCorrect'),
+            statWrong: document.getElementById('statWrong'),
+            statStreak: document.getElementById('statStreak'),
+            statAccuracy: document.getElementById('statAccuracy'),
+            historyList: document.getElementById('historyList'),
+            btnResetStats: document.getElementById('btnResetStats'),
+
+            // Voz
+            toggleVoiceEnabled: document.getElementById('toggleVoiceEnabled'),
+            voiceLangSelect: document.getElementById('voiceLangSelect'),
+            voicePaceSelect: document.getElementById('voicePaceSelect'),
+            testHeardText: document.getElementById('testHeardText'),
+            testParsedText: document.getElementById('testParsedText'),
+            btnTestMic: document.getElementById('btnTestMic'),
+            testMicDot: document.getElementById('testMicDot'),
+            btnTestMicText: document.getElementById('btnTestMicText'),
+
+            // Notas
+            naturalNotesGrid: document.getElementById('naturalNotesGrid'),
+            sharpNotesGrid: document.getElementById('sharpNotesGrid'),
+            toggleSharps: document.getElementById('toggleSharps'),
+            noteCustomTime: document.getElementById('noteCustomTime'),
+            englishModeSelect: document.getElementById('englishModeSelect'),
+            noteNoRepeat: document.getElementById('noteNoRepeat'),
+
+            // Acordes
+            basicChordsGrid: document.getElementById('basicChordsGrid'),
+            customChordForm: document.getElementById('customChordForm'),
+            customChordInput: document.getElementById('customChordInput'),
+            customChordsList: document.getElementById('customChordsList'),
+            chordCustomTime: document.getElementById('chordCustomTime'),
+            chordShowDiagram: document.getElementById('chordShowDiagram'),
+            chordNoRepeat: document.getElementById('chordNoRepeat'),
+
+            toast: document.getElementById('toast')
+        };
+
+        /**
+         * ============================================================================
+         * AUDIO (WEB AUDIO API: METRÓNOMO, ACIERTO, ERROR)
+         * ============================================================================
+         */
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playMetronomeClick() {
+            if (!state.soundEnabled) return;
+            try {
+                const ctx = ensureAudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.04);
+                gain.gain.setValueAtTime(0.14, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.06);
+            } catch (e) {
+                console.warn('Error al reproducir metrónomo:', e);
+            }
+        }
+
+        function playCorrectSound() {
+            if (!state.fxSoundEnabled) return;
+            try {
+                const ctx = ensureAudioCtx();
+                const now = ctx.currentTime;
+                [523.25, 659.25].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.06);
+                    gain.gain.setValueAtTime(0.16, now + i * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.18);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.06);
+                    osc.stop(now + i * 0.06 + 0.19);
+                });
+            } catch (e) {
+                console.warn('Error al reproducir sonido correcto:', e);
+            }
+        }
+
+        function playWrongSound() {
+            if (!state.fxSoundEnabled) return;
+            try {
+                const ctx = ensureAudioCtx();
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(160, now + 0.16);
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.19);
+            } catch (e) {
+                console.warn('Error al reproducir sonido error:', e);
+            }
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            els.toast.textContent = msg;
+            els.toast.classList.remove('opacity-0');
+            els.toast.classList.add('opacity-100');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                els.toast.classList.remove('opacity-100');
+                els.toast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        /**
+         * ============================================================================
+         * PARSEO FONÉTICO INTELIGENTE (NOTAS Y ACORDES)
+         * ============================================================================
+         */
+        function cleanTranscript(text) {
+            return (text || '')
+                .toLowerCase()
+                .replace(/[,.;:!?¡¿"()]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function matchLetterToken(token) {
+            for (const [letter, variants] of Object.entries(PHONETIC_MAP)) {
+                if (variants.includes(token)) return letter;
+            }
+            return null;
+        }
+
+        /**
+         * Interpreta una transcripción para Modo Notas.
+         * Devuelve { type: 'note'|'solfeo'|'none', value: 'C'|'C#'..., raw: string, hasSharp: boolean }
+         */
+        function parseSpokenNote(rawText) {
+            const cleaned = cleanTranscript(rawText);
+            if (!cleaned) return { type: 'none', value: null, raw: rawText };
+
+            const tokens = cleaned.split(' ').slice(-6); // analizar palabras más recientes
+
+            // Buscar de atrás hacia adelante la letra o solfeo más reciente
+            for (let i = tokens.length - 1; i >= 0; i--) {
+                const tok = tokens[i];
+
+                // Caso directo "c#", "f#", etc.
+                if (/^[a-g]#$/.test(tok)) {
+                    return { type: 'note', value: tok.toUpperCase(), raw: rawText, hasSharp: true };
+                }
+
+                // ¿Es un modificador de sostenido? Si es así, mirar el token anterior
+                if (SHARP_TOKENS.includes(tok) && i > 0) {
+                    const prev = tokens[i - 1];
+                    const letter = matchLetterToken(prev);
+                    if (letter) {
+                        return { type: 'note', value: `${letter}#`, raw: rawText, hasSharp: true };
+                    }
+                    if (SOLFEO_TO_EN[prev]) {
+                        return { type: 'solfeo', value: SOLFEO_TO_EN[prev], raw: rawText };
+                    }
+                }
+
+                // Solfeo inequívoco (do, re, mi, fa, sol, la)
+                if (SOLFEO_TO_EN[tok]) {
+                    return { type: 'solfeo', value: SOLFEO_TO_EN[tok], raw: rawText };
+                }
+
+                // Letra en inglés / fonética
+                const letter = matchLetterToken(tok);
+                if (letter) {
+                    const nextTok = tokens[i + 1];
+                    const hasSharp = nextTok && SHARP_TOKENS.includes(nextTok);
+                    return {
+                        type: 'note',
+                        value: hasSharp ? `${letter}#` : letter,
+                        raw: rawText,
+                        hasSharp: Boolean(hasSharp)
+                    };
+                }
+            }
+
+            return { type: 'none', value: null, raw: rawText };
+        }
+
+        /**
+         * Interpreta una transcripción para Modo Acordes (raíz inglés/español + cualidad)
+         */
+        function parseSpokenChord(rawText) {
+            const cleaned = cleanTranscript(rawText);
+            if (!cleaned) return { type: 'none', value: null, raw: rawText };
+
+            const tokens = cleaned.split(' ').slice(-6);
+            let root = null;
+            let rootIdx = -1;
+
+            for (let i = tokens.length - 1; i >= 0; i--) {
+                const tok = tokens[i];
+                if (/^[a-g]#(m|7)?$/.test(tok)) {
+                    return { type: 'chord', value: tok.charAt(0).toUpperCase() + tok.slice(1), raw: rawText };
+                }
+                if (SOLFEO_TO_EN[tok]) {
+                    root = SOLFEO_TO_EN[tok].en;
+                    rootIdx = i;
+                    break;
+                }
+                const letter = matchLetterToken(tok);
+                if (letter) {
+                    root = letter;
+                    rootIdx = i;
+                    break;
+                }
+            }
+
+            if (!root) return { type: 'none', value: null, raw: rawText };
+
+            const tail = tokens.slice(rootIdx + 1);
+            let sharp = '';
+            let quality = '';
+
+            for (const t of tail) {
+                if (SHARP_TOKENS.includes(t)) sharp = '#';
+                else if (MINOR_TOKENS.includes(t)) quality = 'm';
+                else if (SEVEN_TOKENS.includes(t)) quality = '7';
+                else if (MAJOR_TOKENS.includes(t)) quality = '';
+            }
+
+            return { type: 'chord', value: `${root}${sharp}${quality}`, raw: rawText };
+        }
+
+        function normalizeChordName(name) {
+            return (name || '').toLowerCase().replace(/\s+/g, '').replace('sol', 'g').replace('do', 'c').replace('re', 'd').replace('mi', 'e').replace('fa', 'f').replace('la', 'a').replace('si', 'b');
+        }
+
+        /**
+         * ============================================================================
+         * RECONOCIMIENTO DE VOZ (WEB SPEECH API) Y MEDIDOR DE VOLUMEN
+         * ============================================================================
+         */
+        function showMicError(title, detail) {
+            els.micErrorTitle.textContent = title;
+            els.micErrorDetail.textContent = detail;
+            els.micErrorBanner.classList.remove('hidden');
+            setMicStatus('error', 'Mic: Error');
+        }
+
+        function hideMicError() {
+            els.micErrorBanner.classList.add('hidden');
+        }
+
+        function setMicStatus(mode, text) {
+            els.micStatusText.textContent = text;
+            if (mode === 'listening') {
+                els.micStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                els.micStatusBadge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 font-medium';
+            } else if (mode === 'processing') {
+                els.micStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                els.micStatusBadge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-950/50 border border-amber-500/40 text-amber-300 font-medium';
+            } else if (mode === 'error') {
+                els.micStatusDot.className = 'w-2 h-2 rounded-full bg-red-500';
+                els.micStatusBadge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/50 border border-red-500/40 text-red-300 font-medium';
+            } else {
+                els.micStatusDot.className = 'w-2 h-2 rounded-full bg-slate-600';
+                els.micStatusBadge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950 border border-slate-800 text-slate-400 font-medium';
+            }
+        }
+
+        async function startMicLevelMeter() {
+            if (micStream) return;
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const ctx = ensureAudioCtx();
+                const source = ctx.createMediaStreamSource(micStream);
+                micAnalyser = ctx.createAnalyser();
+                micAnalyser.fftSize = 256;
+                source.connect(micAnalyser);
+
+                const dataArray = new Uint8Array(micAnalyser.frequencyBinCount);
+                function updateMeter() {
+                    if (!micAnalyser) return;
+                    micAnalyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    const avg = sum / dataArray.length;
+                    const pct = Math.min(100, Math.round((avg / 90) * 100));
+                    els.micLevelBar.style.width = `${pct}%`;
+                    micMeterFrame = requestAnimationFrame(updateMeter);
+                }
+                updateMeter();
+            } catch (e) {
+                // Fallback silencioso: el medidor es visual
+                console.warn('Medidor de volumen no disponible:', e);
+            }
+        }
+
+        function stopMicLevelMeter() {
+            if (micMeterFrame) cancelAnimationFrame(micMeterFrame);
+            micMeterFrame = null;
+            micAnalyser = null;
+            if (micStream) {
+                micStream.getTracks().forEach(t => t.stop());
+                micStream = null;
+            }
+            els.micLevelBar.style.width = '0%';
+        }
+
+        function startSpeechRecognition() {
+            if (!SpeechRecognitionAPI) {
+                showMicError(
+                    'Tu navegador no soporta reconocimiento de voz',
+                    'Usa Google Chrome o Microsoft Edge para activar la voz. Mientras tanto, puedes usar los botones o las teclas A–G.'
+                );
+                return false;
+            }
+
+            hideMicError();
+            fatalMicError = false;
+            micDesiredActive = true;
+
+            if (recognition) {
+                try { recognition.abort(); } catch (_) {}
+                recognition = null;
+            }
+
+            recognition = new SpeechRecognitionAPI();
+            recognition.lang = state.voiceLang;
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 3;
+
+            recognition.onstart = () => {
+                setMicStatus('listening', 'Mic: Escuchando');
+                startMicLevelMeter();
+            };
+
+            recognition.onresult = (event) => {
+                if (!event.results || event.results.length === 0) return;
+
+                // Tomar el último resultado más reciente
+                const idx = event.results.length - 1;
+                const result = event.results[idx];
+                const transcript = (result[0] && result[0].transcript) ? result[0].transcript.trim() : '';
+                if (!transcript) return;
+
+                // Si estamos en modo "Probar micrófono"
+                if (isTestingMic) {
+                    els.testHeardText.textContent = `"${transcript}"`;
+                    const parsed = state.activeTab === 'notes' ? parseSpokenNote(transcript) : parseSpokenChord(transcript);
+                    if (parsed.type === 'note' || parsed.type === 'chord') {
+                        els.testParsedText.textContent = parsed.value;
+                    } else if (parsed.type === 'solfeo') {
+                        els.testParsedText.textContent = `${parsed.value.label} (solfeo → en inglés es ${parsed.value.en})`;
+                    } else {
+                        els.testParsedText.textContent = 'No reconocido';
+                    }
+                    return;
+                }
+
+                // En práctica activa
+                if (!isRunning || isPaused || roundAnswered || !currentItem) return;
+
+                // Prevención de arrastre entre rondas (~200ms después del cambio)
+                if (performance.now() - roundStartTime < 200) return;
+
+                const snapshot = `${idx}:${transcript}`;
+                if (snapshot === lastProcessedSpeechSnapshot) return;
+                lastProcessedSpeechSnapshot = snapshot;
+
+                els.liveTranscriptLine.textContent = `Escuché: "${transcript}"`;
+                setMicStatus('processing', 'Mic: Procesando');
+
+                if (state.activeTab === 'notes') {
+                    const parsed = parseSpokenNote(transcript);
+                    if (parsed.type === 'none') {
+                        setMicStatus('listening', 'Mic: Escuchando');
+                        return;
+                    }
+
+                    if (parsed.type === 'solfeo') {
+                        evaluateAnswer('wrong', parsed.value.label, `Dijiste "${parsed.value.label}" (solfeo) · en inglés es ${currentItem.en}`);
+                        return;
+                    }
+
+                    // Ventana breve (~550ms) si la nota objetivo es sostenida y aún solo se detectó la letra base
+                    const targetIsSharp = currentItem.en.includes('#');
+                    if (targetIsSharp && !parsed.hasSharp && parsed.value === currentItem.en[0]) {
+                        clearTimeout(pendingSharpTimer);
+                        pendingSharpTimer = setTimeout(() => {
+                            if (!roundAnswered && isRunning && !isPaused) {
+                                evaluateAnswer('wrong', parsed.value, `Dijiste ${parsed.value} · Era ${currentItem.en}`);
+                            }
+                        }, 550);
+                        return;
+                    }
+
+                    clearTimeout(pendingSharpTimer);
+                    if (parsed.value === currentItem.en) {
+                        evaluateAnswer('correct', parsed.value);
+                    } else {
+                        evaluateAnswer('wrong', parsed.value, `Dijiste ${parsed.value} · Era ${currentItem.en}`);
+                    }
+                } else {
+                    const parsed = parseSpokenChord(transcript);
+                    if (parsed.type === 'none') {
+                        setMicStatus('listening', 'Mic: Escuchando');
+                        return;
+                    }
+                    const targetNorm = normalizeChordName(currentItem);
+                    const spokenNorm = normalizeChordName(parsed.value);
+                    if (spokenNorm === targetNorm) {
+                        evaluateAnswer('correct', parsed.value);
+                    } else {
+                        evaluateAnswer('wrong', parsed.value, `Dijiste ${parsed.value} · Era ${currentItem}`);
+                    }
+                }
+            };
+
+            recognition.onerror = (event) => {
+                const err = event.error;
+                if (err === 'no-speech' || err === 'aborted') return;
+
+                if (err === 'not-allowed' || err === 'service-not-allowed') {
+                    fatalMicError = true;
+                    micDesiredActive = false;
+                    showMicError(
+                        'Permiso o servicio de voz bloqueado',
+                        'El navegador bloqueó el micrófono o el servicio integrado de voz (común en Brave o Firefox). Usa Google Chrome o Microsoft Edge, o responde con los botones y teclas.'
+                    );
+                } else if (err === 'audio-capture') {
+                    fatalMicError = true;
+                    micDesiredActive = false;
+                    showMicError(
+                        'No se detectó ningún micrófono',
+                        'Conecta un micrófono o verifica que no esté siendo usado por otra aplicación.'
+                    );
+                } else if (err === 'network') {
+                    fatalMicError = true;
+                    micDesiredActive = false;
+                    showMicError(
+                        'Error de red en el reconocimiento de voz',
+                        'El navegador necesita conexión a internet para transcribir tu voz. Puedes seguir usando los botones y teclas.'
+                    );
+                }
+                stopMicLevelMeter();
+            };
+
+            recognition.onend = () => {
+                if (micDesiredActive && !fatalMicError && (isTestingMic || (isRunning && !isPaused && isVoiceEnabledForCurrentTab()))) {
+                    try {
+                        recognition.start();
+                    } catch (_) {}
+                } else {
+                    if (!fatalMicError) setMicStatus('idle', 'Mic: Inactivo');
+                    stopMicLevelMeter();
+                }
+            };
+
+            try {
+                recognition.start();
+                return true;
+            } catch (e) {
+                console.warn('No se pudo iniciar SpeechRecognition:', e);
+                return false;
+            }
+        }
+
+        function stopSpeechRecognition() {
+            micDesiredActive = false;
+            clearTimeout(pendingSharpTimer);
+            if (recognition) {
+                try { recognition.abort(); } catch (_) {}
+                recognition = null;
+            }
+            stopMicLevelMeter();
+            if (!fatalMicError) setMicStatus('idle', 'Mic: Inactivo');
+        }
+
+        /**
+         * ============================================================================
+         * EVALUACIÓN DE RESPUESTAS (¡BIEN! / ¡MAL! / SIN RESPUESTA) Y MARCADOR
+         * ============================================================================
+         */
+        function clearCardFeedback() {
+            els.displayCard.classList.remove('border-emerald-500', 'bg-emerald-950/20', 'border-red-500', 'bg-red-950/20', 'border-amber-500', 'bg-amber-950/20');
+            els.displayCard.classList.add('border-slate-800', 'bg-slate-900');
+            els.feedbackBanner.innerHTML = '';
+        }
+
+        function evaluateAnswer(status, spokenLabel = '—', customMessage = '') {
+            if (roundAnswered || !currentItem) return;
+            roundAnswered = true;
+            clearTimeout(pendingSharpTimer);
+
+            const targetText = state.activeTab === 'notes' ? currentItem.en : currentItem;
+            const promptText = state.activeTab === 'notes' ? currentItem.es : currentItem;
+
+            // Revelar respuesta en pantalla
+            if (state.activeTab === 'notes') {
+                els.subDisplay.textContent = currentItem.en;
+                els.subDisplay.classList.remove('opacity-0');
+            }
+
+            els.displayCard.classList.remove('border-slate-800', 'bg-slate-900');
+
+            if (status === 'correct') {
+                stats.correct++;
+                stats.streak++;
+                playCorrectSound();
+                els.displayCard.classList.add('border-emerald-500', 'bg-emerald-950/20');
+                els.feedbackBanner.innerHTML = `
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-bold text-sm sm:text-base animate-pop">
+                        ✓ ¡Bien! (${targetText})
+                    </span>`;
+                history.unshift({ ok: true, timeout: false, label: `${promptText} → ${targetText} ✓` });
+            } else if (status === 'wrong') {
+                stats.wrong++;
+                stats.streak = 0;
+                playWrongSound();
+                els.displayCard.classList.add('border-red-500', 'bg-red-950/20');
+                const msg = customMessage || `Dijiste ${spokenLabel} · Era ${targetText}`;
+                els.feedbackBanner.innerHTML = `
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-red-500/20 border border-red-500/50 text-red-300 font-bold text-sm sm:text-base animate-pop">
+                        ✗ ¡Mal! · ${msg}
+                    </span>`;
+                history.unshift({ ok: false, timeout: false, label: `${promptText} → ${spokenLabel} (Era ${targetText}) ✗` });
+            } else {
+                // timeout / sin respuesta
+                stats.wrong++;
+                stats.streak = 0;
+                playWrongSound();
+                els.displayCard.classList.add('border-amber-500', 'bg-amber-950/20');
+                els.feedbackBanner.innerHTML = `
+                    <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/50 text-amber-300 font-bold text-sm sm:text-base animate-pop">
+                        ⏱ Tiempo agotado · Era ${targetText}
+                    </span>`;
+                history.unshift({ ok: false, timeout: true, label: `${promptText} → — (Era ${targetText})` });
+            }
+
+            if (history.length > 8) history.pop();
+            renderStats();
+
+            if (micDesiredActive && !fatalMicError) {
+                setMicStatus('listening', 'Mic: Escuchando');
+            }
+
+            // En modo "Esperar mi respuesta", avanzar automáticamente tras ~0.9s
+            if (isVoiceEnabledForCurrentTab() && state.voicePace === 'wait' && isRunning && !isPaused) {
+                clearTimeout(autoAdvanceTimer);
+                autoAdvanceTimer = setTimeout(() => {
+                    if (isRunning && !isPaused) triggerNextTurn();
+                }, 900);
+            }
+        }
+
+        function renderStats() {
+            const total = stats.correct + stats.wrong;
+            const acc = total > 0 ? Math.round((stats.correct / total) * 100) : 0;
+            els.statCorrect.textContent = stats.correct;
+            els.statWrong.textContent = stats.wrong;
+            els.statStreak.textContent = stats.streak;
+            els.statAccuracy.textContent = `${acc}%`;
+
+            if (history.length === 0) {
+                els.historyList.innerHTML = `<span class="text-xs text-slate-500 italic">Tus últimos intentos aparecerán aquí...</span>`;
+                return;
+            }
+            els.historyList.innerHTML = history.map(item => {
+                const cls = item.ok
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                    : item.timeout
+                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                        : 'bg-red-500/15 border-red-500/40 text-red-300';
+                return `<span class="px-2.5 py-1 rounded-lg border text-xs font-semibold ${cls}">${item.label}</span>`;
+            }).join('');
+        }
+
+        /**
+         * ============================================================================
+         * GENERADOR DE DIAGRAMAS DE ACORDES (SVG)
+         * ============================================================================
+         */
+        function renderChordSVG(chordName) {
+            const frets = CHORD_DIAGRAMS[chordName];
+            if (!frets) {
+                return `<div class="w-28 h-32 flex items-center justify-center text-xs text-slate-500 text-center px-2">Sin diagrama disponible</div>`;
+            }
+
+            const width = 120;
+            const height = 140;
+            const padX = 20;
+            const padY = 24;
+            const stringSpacing = (width - padX * 2) / 5;
+            const fretSpacing = (height - padY - 14) / 4;
+
+            let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="mx-auto">`;
+            svg += `<line x1="${padX}" y1="${padY}" x2="${width - padX}" y2="${padY}" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>`;
+
+            for (let f = 1; f <= 4; f++) {
+                const y = padY + f * fretSpacing;
+                svg += `<line x1="${padX}" y1="${y}" x2="${width - padX}" y2="${y}" stroke="#475569" stroke-width="1.5"/>`;
+            }
+
+            for (let s = 0; s < 6; s++) {
+                const x = padX + s * stringSpacing;
+                svg += `<line x1="${x}" y1="${padY}" x2="${x}" y2="${padY + 4 * fretSpacing}" stroke="#64748b" stroke-width="1.5"/>`;
+            }
+
+            frets.forEach((fret, s) => {
+                const x = padX + s * stringSpacing;
+                if (fret === -1) {
+                    svg += `<text x="${x}" y="${padY - 8}" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="bold">×</text>`;
+                } else if (fret === 0) {
+                    svg += `<circle cx="${x}" cy="${padY - 11}" r="3.5" fill="none" stroke="#94a3b8" stroke-width="1.5"/>`;
+                } else if (fret >= 1 && fret <= 4) {
+                    const y = padY + (fret - 0.5) * fretSpacing;
+                    svg += `<circle cx="${x}" cy="${y}" r="6.5" fill="#f59e0b"/>`;
+                }
+            });
+
+            svg += `</svg>`;
+            return svg;
+        }
+
+        /**
+         * ============================================================================
+         * RENDERIZADO DE INTERFAZ Y CONTROLES
+         * ============================================================================
+         */
+        function updateSoundUI() {
+            if (state.soundEnabled) {
+                els.soundIconOn.classList.remove('hidden');
+                els.soundIconOff.classList.add('hidden');
+                els.soundLabel.textContent = 'Metrónomo: ON';
+            } else {
+                els.soundIconOn.classList.add('hidden');
+                els.soundIconOff.classList.remove('hidden');
+                els.soundLabel.textContent = 'Metrónomo: OFF';
+            }
+
+            if (state.fxSoundEnabled) {
+                els.fxSoundDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                els.fxSoundLabel.textContent = 'FX: ON';
+            } else {
+                els.fxSoundDot.className = 'w-2 h-2 rounded-full bg-slate-600';
+                els.fxSoundLabel.textContent = 'FX: OFF';
+            }
+        }
+
+        function renderVoiceConfig() {
+            els.toggleVoiceEnabled.checked = isVoiceEnabledForCurrentTab();
+            els.voiceLangSelect.value = state.voiceLang;
+            els.voicePaceSelect.value = state.voicePace;
+        }
+
+        function renderManualAnswerButtons() {
+            if (state.activeTab !== 'notes') {
+                els.manualAnswerSection.classList.add('hidden');
+                return;
+            }
+            els.manualAnswerSection.classList.remove('hidden');
+            els.manualAnswerGrid.innerHTML = '';
+
+            const buttons = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+            if (state.includeSharps) {
+                buttons.push('C#', 'D#', 'F#', 'G#', 'A#');
+            }
+
+            buttons.forEach(en => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = en;
+                btn.className = 'min-w-[2.75rem] px-3 py-2 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 border border-slate-700 text-white font-bold text-sm sm:text-base transition-colors active:scale-95';
+                btn.addEventListener('click', () => handleManualNoteAnswer(en));
+                els.manualAnswerGrid.appendChild(btn);
+            });
+        }
+
+        function handleManualNoteAnswer(letter) {
+            if (state.activeTab !== 'notes' || !isRunning || isPaused || roundAnswered || !currentItem) return;
+            if (letter === currentItem.en) {
+                evaluateAnswer('correct', letter);
+            } else {
+                evaluateAnswer('wrong', letter, `Elegiste ${letter} · Era ${currentItem.en}`);
+            }
+        }
+
+        function switchTab(tab) {
+            if (isRunning) stopPractice();
+            if (isTestingMic) toggleTestMic();
+            state.activeTab = tab;
+            saveState();
+
+            if (tab === 'notes') {
+                els.tabNotes.className = 'py-3 px-4 rounded-xl text-sm sm:text-base font-semibold transition-all bg-amber-500 text-slate-950 shadow-lg';
+                els.tabChords.className = 'py-3 px-4 rounded-xl text-sm sm:text-base font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60';
+                els.panelNotes.classList.remove('hidden');
+                els.panelChords.classList.add('hidden');
+                els.chordDiagramContainer.classList.add('hidden');
+            } else {
+                els.tabChords.className = 'py-3 px-4 rounded-xl text-sm sm:text-base font-semibold transition-all bg-amber-500 text-slate-950 shadow-lg';
+                els.tabNotes.className = 'py-3 px-4 rounded-xl text-sm sm:text-base font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/60';
+                els.panelChords.classList.remove('hidden');
+                els.panelNotes.classList.add('hidden');
+                els.subDisplay.textContent = '';
+            }
+            renderVoiceConfig();
+            renderManualAnswerButtons();
+            resetDisplay();
+        }
+
+        function renderNotesConfig() {
+            els.naturalNotesGrid.innerHTML = '';
+            NATURAL_NOTES.forEach(note => {
+                const isActive = state.activeNaturalNotes.includes(note.es);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = note.es;
+                btn.className = `py-2.5 px-2 rounded-xl font-bold text-sm sm:text-base border transition-all ${
+                    isActive
+                        ? 'bg-amber-500/20 border-amber-500 text-amber-300 shadow-sm'
+                        : 'bg-slate-950 border-slate-800 text-slate-500 hover:text-slate-300'
+                }`;
+                btn.addEventListener('click', () => {
+                    if (isActive) {
+                        state.activeNaturalNotes = state.activeNaturalNotes.filter(n => n !== note.es);
+                    } else {
+                        state.activeNaturalNotes.push(note.es);
+                    }
+                    saveState();
+                    renderNotesConfig();
+                });
+                els.naturalNotesGrid.appendChild(btn);
+            });
+
+            els.toggleSharps.checked = state.includeSharps;
+            els.sharpNotesGrid.classList.toggle('hidden', !state.includeSharps);
+
+            els.sharpNotesGrid.innerHTML = '';
+            SHARP_NOTES.forEach(note => {
+                const isActive = state.activeSharpNotes.includes(note.es);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = note.es;
+                btn.className = `py-2 px-2 rounded-xl font-bold text-xs sm:text-sm border transition-all ${
+                    isActive
+                        ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                        : 'bg-slate-950 border-slate-800 text-slate-500 hover:text-slate-300'
+                }`;
+                btn.addEventListener('click', () => {
+                    if (isActive) {
+                        state.activeSharpNotes = state.activeSharpNotes.filter(n => n !== note.es);
+                    } else {
+                        state.activeSharpNotes.push(note.es);
+                    }
+                    saveState();
+                    renderNotesConfig();
+                });
+                els.sharpNotesGrid.appendChild(btn);
+            });
+
+            els.noteCustomTime.value = state.noteInterval;
+            document.querySelectorAll('.note-time-btn').forEach(btn => {
+                const val = parseFloat(btn.dataset.noteTime);
+                if (val === state.noteInterval) {
+                    btn.classList.add('bg-amber-500', 'text-slate-950', 'border-amber-500');
+                    btn.classList.remove('bg-slate-800', 'text-white', 'border-slate-700');
+                } else {
+                    btn.classList.remove('bg-amber-500', 'text-slate-950', 'border-amber-500');
+                    btn.classList.add('bg-slate-800', 'text-white', 'border-slate-700');
+                }
+            });
+
+            els.englishModeSelect.value = state.englishMode;
+            els.noteNoRepeat.checked = state.noteNoRepeat;
+            renderManualAnswerButtons();
+        }
+
+        function renderChordsConfig() {
+            els.basicChordsGrid.innerHTML = '';
+            BASIC_CHORDS.forEach(chord => {
+                const isActive = state.activeBasicChords.includes(chord);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = chord;
+                btn.className = `py-2 px-3.5 rounded-xl font-bold text-sm sm:text-base border transition-all ${
+                    isActive
+                        ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                        : 'bg-slate-950 border-slate-800 text-slate-500 hover:text-slate-300'
+                }`;
+                btn.addEventListener('click', () => {
+                    if (isActive) {
+                        state.activeBasicChords = state.activeBasicChords.filter(c => c !== chord);
+                    } else {
+                        state.activeBasicChords.push(chord);
+                    }
+                    saveState();
+                    renderChordsConfig();
+                });
+                els.basicChordsGrid.appendChild(btn);
+            });
+
+            els.customChordsList.innerHTML = '';
+            if (state.customChords.length === 0) {
+                els.customChordsList.innerHTML = `<span class="text-xs text-slate-500 italic">No hay acordes personalizados agregados.</span>`;
+            } else {
+                state.customChords.forEach((chord, idx) => {
+                    const tag = document.createElement('div');
+                    tag.className = 'inline-flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/40 text-amber-300 px-3 py-1.5 rounded-xl text-sm font-bold';
+                    tag.innerHTML = `
+                        <span>${chord}</span>
+                        <button type="button" aria-label="Eliminar ${chord}" class="text-amber-400 hover:text-white ml-1 focus:outline-none">×</button>
+                    `;
+                    tag.querySelector('button').addEventListener('click', () => {
+                        state.customChords.splice(idx, 1);
+                        saveState();
+                        renderChordsConfig();
+                    });
+                    els.customChordsList.appendChild(tag);
+                });
+            }
+
+            els.chordCustomTime.value = state.chordInterval;
+            document.querySelectorAll('.chord-time-btn').forEach(btn => {
+                const val = parseFloat(btn.dataset.chordTime);
+                if (val === state.chordInterval) {
+                    btn.classList.add('bg-amber-500', 'text-slate-950', 'border-amber-500');
+                    btn.classList.remove('bg-slate-800', 'text-white', 'border-slate-700');
+                } else {
+                    btn.classList.remove('bg-amber-500', 'text-slate-950', 'border-amber-500');
+                    btn.classList.add('bg-slate-800', 'text-white', 'border-slate-700');
+                }
+            });
+
+            els.chordShowDiagram.checked = state.chordShowDiagram;
+            els.chordNoRepeat.checked = state.chordNoRepeat;
+        }
+
+        /**
+         * ============================================================================
+         * LÓGICA DE PRÁCTICA (TEMPORIZADOR Y SELECCIÓN ALEATORIA)
+         * ============================================================================
+         */
+        function getActivePool() {
+            if (state.activeTab === 'notes') {
+                let pool = NATURAL_NOTES.filter(n => state.activeNaturalNotes.includes(n.es));
+                if (state.includeSharps) {
+                    pool = pool.concat(SHARP_NOTES.filter(n => state.activeSharpNotes.includes(n.es)));
+                }
+                return pool;
+            } else {
+                return [...state.activeBasicChords, ...state.customChords];
+            }
+        }
+
+        function pickNextItem() {
+            const pool = getActivePool();
+            if (pool.length === 0) return null;
+            if (pool.length === 1) return pool[0];
+
+            const noRepeat = state.activeTab === 'notes' ? state.noteNoRepeat : state.chordNoRepeat;
+            let candidate;
+            let attempts = 0;
+
+            do {
+                candidate = pool[Math.floor(Math.random() * pool.length)];
+                attempts++;
+            } while (noRepeat && previousItem && (
+                (typeof candidate === 'string' ? candidate === previousItem : candidate.es === previousItem.es)
+            ) && attempts < 10);
+
+            return candidate;
+        }
+
+        function displayCurrentItem() {
+            if (!currentItem) return;
+
+            els.mainDisplay.classList.remove('animate-pop');
+            void els.mainDisplay.offsetWidth;
+            els.mainDisplay.classList.add('animate-pop');
+
+            if (state.activeTab === 'notes') {
+                els.mainDisplay.textContent = currentItem.es;
+                els.chordDiagramContainer.classList.add('hidden');
+
+                if (state.englishMode === 'always' || roundAnswered) {
+                    els.subDisplay.textContent = currentItem.en;
+                    els.subDisplay.classList.remove('opacity-0');
+                } else {
+                    els.subDisplay.textContent = '';
+                    els.subDisplay.classList.add('opacity-0');
+                }
+            } else {
+                els.mainDisplay.textContent = currentItem;
+                els.subDisplay.textContent = '';
+
+                if (state.chordShowDiagram) {
+                    els.chordDiagramContainer.innerHTML = renderChordSVG(currentItem);
+                    els.chordDiagramContainer.classList.remove('hidden');
+                } else {
+                    els.chordDiagramContainer.classList.add('hidden');
+                }
+            }
+        }
+
+        function triggerNextTurn() {
+            clearTimeout(pendingSharpTimer);
+            clearTimeout(autoAdvanceTimer);
+            clearCardFeedback();
+
+            previousItem = currentItem;
+            currentItem = pickNextItem();
+            if (!currentItem) return;
+
+            changeCount++;
+            els.changeCounter.textContent = `Cambios: ${changeCount}`;
+            englishRevealedThisTurn = false;
+            roundAnswered = false;
+            roundStartTime = performance.now();
+            elapsedInInterval = 0;
+            els.liveTranscriptLine.textContent = '';
+
+            displayCurrentItem();
+            playMetronomeClick();
+        }
+
+        function loop(timestamp) {
+            if (!isRunning || isPaused) return;
+
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const delta = (timestamp - lastTimestamp) / 1000;
+            lastTimestamp = timestamp;
+
+            const waitingForVoice = isVoiceEnabledForCurrentTab() && state.voicePace === 'wait';
+
+            if (waitingForVoice) {
+                els.progressLabel.textContent = 'Esperando tu respuesta...';
+                els.progressBar.style.width = roundAnswered ? '100%' : '0%';
+                els.timeRemainingLabel.textContent = roundAnswered ? '✓' : '∞';
+                animationFrameId = requestAnimationFrame(loop);
+                return;
+            }
+
+            els.progressLabel.textContent = 'Progreso del intervalo';
+            elapsedInInterval += delta;
+            const totalInterval = state.activeTab === 'notes' ? state.noteInterval : state.chordInterval;
+
+            // Revelar equivalente en inglés en el último tercio si aplica
+            if (state.activeTab === 'notes' && state.englishMode === 'reveal' && !englishRevealedThisTurn) {
+                if (elapsedInInterval >= totalInterval * (2 / 3)) {
+                    englishRevealedThisTurn = true;
+                    els.subDisplay.textContent = currentItem.en;
+                    els.subDisplay.classList.remove('opacity-0');
+                }
+            }
+
+            if (elapsedInInterval >= totalInterval) {
+                if (!roundAnswered && (isVoiceEnabledForCurrentTab() || state.activeTab === 'notes')) {
+                    evaluateAnswer('timeout');
+                }
+                triggerNextTurn();
+            }
+
+            const progressPct = Math.min((elapsedInInterval / totalInterval) * 100, 100);
+            els.progressBar.style.width = `${progressPct}%`;
+            const remaining = Math.max(totalInterval - elapsedInInterval, 0).toFixed(1);
+            els.timeRemainingLabel.textContent = `${remaining}s`;
+
+            animationFrameId = requestAnimationFrame(loop);
+        }
+
+        function startPractice() {
+            const pool = getActivePool();
+            if (pool.length === 0) {
+                showToast('Selecciona al menos una nota o acorde para comenzar.');
+                return;
+            }
+            if (isTestingMic) toggleTestMic();
+
+            if (!isRunning) {
+                isRunning = true;
+                isPaused = false;
+                changeCount = 0;
+                previousItem = null;
+                triggerNextTurn();
+            } else if (isPaused) {
+                isPaused = false;
+            }
+
+            if (isVoiceEnabledForCurrentTab()) {
+                startSpeechRecognition();
+            }
+
+            lastTimestamp = 0;
+            updatePlayControlsUI();
+            animationFrameId = requestAnimationFrame(loop);
+        }
+
+        function pausePractice() {
+            isPaused = true;
+            cancelAnimationFrame(animationFrameId);
+            clearTimeout(pendingSharpTimer);
+            clearTimeout(autoAdvanceTimer);
+            stopSpeechRecognition();
+            updatePlayControlsUI();
+        }
+
+        function stopPractice() {
+            isRunning = false;
+            isPaused = false;
+            cancelAnimationFrame(animationFrameId);
+            clearTimeout(pendingSharpTimer);
+            clearTimeout(autoAdvanceTimer);
+            stopSpeechRecognition();
+            resetDisplay();
+            updatePlayControlsUI();
+        }
+
+        function resetDisplay() {
+            changeCount = 0;
+            elapsedInInterval = 0;
+            currentItem = null;
+            previousItem = null;
+            roundAnswered = false;
+            clearCardFeedback();
+            els.changeCounter.textContent = 'Cambios: 0';
+            els.mainDisplay.textContent = '--';
+            els.subDisplay.textContent = '';
+            els.liveTranscriptLine.textContent = '';
+            els.chordDiagramContainer.classList.add('hidden');
+            els.progressBar.style.width = '0%';
+            els.timeRemainingLabel.textContent = '0.0s';
+            els.progressLabel.textContent = 'Progreso del intervalo';
+        }
+
+        function updatePlayControlsUI() {
+            if (isRunning && !isPaused) {
+                els.btnStartPauseText.textContent = 'Pausar';
+                els.iconPlay.classList.add('hidden');
+                els.iconPause.classList.remove('hidden');
+                els.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                els.statusText.textContent = 'En práctica';
+            } else if (isRunning && isPaused) {
+                els.btnStartPauseText.textContent = 'Reanudar';
+                els.iconPlay.classList.remove('hidden');
+                els.iconPause.classList.add('hidden');
+                els.statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                els.statusText.textContent = 'Pausado';
+            } else {
+                els.btnStartPauseText.textContent = 'Iniciar';
+                els.iconPlay.classList.remove('hidden');
+                els.iconPause.classList.add('hidden');
+                els.statusDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                els.statusText.textContent = 'Listo para iniciar';
+            }
+        }
+
+        function toggleTestMic() {
+            if (!isTestingMic) {
+                if (isRunning && !isPaused) pausePractice();
+                isTestingMic = true;
+                els.testHeardText.textContent = '"Habla ahora..."';
+                els.testParsedText.textContent = '—';
+                const ok = startSpeechRecognition();
+                if (!ok) {
+                    isTestingMic = false;
+                    return;
+                }
+                els.btnTestMicText.textContent = 'Detener prueba';
+                els.testMicDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+            } else {
+                isTestingMic = false;
+                stopSpeechRecognition();
+                els.btnTestMicText.textContent = 'Probar micrófono';
+                els.testMicDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+            }
+        }
+
+        /**
+         * ============================================================================
+         * EVENT LISTENERS
+         * ============================================================================
+         */
+        els.tabNotes.addEventListener('click', () => switchTab('notes'));
+        els.tabChords.addEventListener('click', () => switchTab('chords'));
+
+        els.closeMicErrorBtn.addEventListener('click', hideMicError);
+
+        els.soundToggleBtn.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            saveState();
+            updateSoundUI();
+            if (state.soundEnabled) playMetronomeClick();
+        });
+
+        els.fxSoundToggleBtn.addEventListener('click', () => {
+            state.fxSoundEnabled = !state.fxSoundEnabled;
+            saveState();
+            updateSoundUI();
+            if (state.fxSoundEnabled) playCorrectSound();
+        });
+
+        els.btnStartPause.addEventListener('click', () => {
+            if (!isRunning || isPaused) startPractice();
+            else pausePractice();
+        });
+
+        els.btnNext.addEventListener('click', () => {
+            if (!isRunning) {
+                startPractice();
+            } else {
+                triggerNextTurn();
+            }
+        });
+
+        els.btnReset.addEventListener('click', stopPractice);
+
+        els.btnResetStats.addEventListener('click', () => {
+            stats = { correct: 0, wrong: 0, streak: 0 };
+            history = [];
+            renderStats();
+            showToast('Marcador reiniciado.');
+        });
+
+        // Controles de Voz
+        els.toggleVoiceEnabled.addEventListener('change', (e) => {
+            if (state.activeTab === 'notes') state.voiceEnabledNotes = e.target.checked;
+            else state.voiceEnabledChords = e.target.checked;
+            saveState();
+
+            if (isRunning && !isPaused) {
+                if (e.target.checked) startSpeechRecognition();
+                else stopSpeechRecognition();
+            }
+        });
+
+        els.voiceLangSelect.addEventListener('change', (e) => {
+            state.voiceLang = e.target.value;
+            saveState();
+            if (micDesiredActive) startSpeechRecognition();
+        });
+
+        els.voicePaceSelect.addEventListener('change', (e) => {
+            state.voicePace = e.target.value;
+            saveState();
+        });
+
+        els.btnTestMic.addEventListener('click', toggleTestMic);
+
+        // Eventos Modo Notas
+        els.toggleSharps.addEventListener('change', (e) => {
+            state.includeSharps = e.target.checked;
+            saveState();
+            renderNotesConfig();
+        });
+
+        document.querySelectorAll('.note-time-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.noteInterval = parseFloat(btn.dataset.noteTime);
+                saveState();
+                renderNotesConfig();
+            });
+        });
+
+        els.noteCustomTime.addEventListener('change', (e) => {
+            let val = parseFloat(e.target.value);
+            if (isNaN(val) || val < 0.5) val = 0.5;
+            if (val > 60) val = 60;
+            state.noteInterval = val;
+            saveState();
+            renderNotesConfig();
+        });
+
+        els.englishModeSelect.addEventListener('change', (e) => {
+            state.englishMode = e.target.value;
+            saveState();
+            if (isRunning && currentItem) displayCurrentItem();
+        });
+
+        els.noteNoRepeat.addEventListener('change', (e) => {
+            state.noteNoRepeat = e.target.checked;
+            saveState();
+        });
+
+        // Eventos Modo Acordes
+        els.customChordForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = els.customChordInput.value.trim();
+            if (!val) return;
+            if (state.customChords.includes(val) || BASIC_CHORDS.includes(val)) {
+                showToast(`El acorde "${val}" ya está en la lista.`);
+                return;
+            }
+            state.customChords.push(val);
+            els.customChordInput.value = '';
+            saveState();
+            renderChordsConfig();
+        });
+
+        document.querySelectorAll('.chord-time-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.chordInterval = parseFloat(btn.dataset.chordTime);
+                saveState();
+                renderChordsConfig();
+            });
+        });
+
+        els.chordCustomTime.addEventListener('change', (e) => {
+            let val = parseFloat(e.target.value);
+            if (isNaN(val) || val < 0.5) val = 0.5;
+            if (val > 60) val = 60;
+            state.chordInterval = val;
+            saveState();
+            renderChordsConfig();
+        });
+
+        els.chordShowDiagram.addEventListener('change', (e) => {
+            state.chordShowDiagram = e.target.checked;
+            saveState();
+            if (isRunning && currentItem) displayCurrentItem();
+        });
+
+        els.chordNoRepeat.addEventListener('change', (e) => {
+            state.chordNoRepeat = e.target.checked;
+            saveState();
+        });
+
+        // Atajos de teclado (A–G) para respuesta manual
+        window.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+            if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+            if (state.activeTab !== 'notes') return;
+
+            const key = e.key.toUpperCase();
+            if (['A', 'B', 'C', 'D', 'E', 'F', 'G'].includes(key)) {
+                handleManualNoteAnswer(key);
+            }
+        });
+
+        // Inicialización al cargar
+        window.addEventListener('DOMContentLoaded', () => {
+            updateSoundUI();
+            renderNotesConfig();
+            renderChordsConfig();
+            renderStats();
+            switchTab(state.activeTab);
+        });
+    </script>
+</body>
+</html>
+```
